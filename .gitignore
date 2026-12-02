@@ -1,0 +1,16 @@
+# Other people's subscription lists from the API experiments, and everything built from them.
+# Never commit these.
+data-*.json
+extension/recs.js
+picks.txt
+descriptions.txt
+
+# Logs downloaded from the extension's settings page
+neighbors-log-*.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Local secrets, if any ever get written to a file
+.env

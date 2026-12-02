@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neighbors settings</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --muted: #888; --warn: #c0392b; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 24px; }
+  h2 { font-size: 16px; margin: 32px 0 8px; }
+  section { border-top: 1px solid var(--line); padding-top: 4px; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; }
+  .row small { display: block; color: var(--muted); }
+  input[type=number] { width: 80px; }
+  input, select, button { font: inherit; }
+  button { padding: 6px 14px; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: max-content 1fr; gap: 4px 24px; }
+  .stats dt { color: var(--muted); }
+  .stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .stopped { border: 1px solid var(--warn); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .stopped strong { color: var(--warn); }
+  .saved { color: var(--muted); font-size: 13px; min-height: 20px; }
+</style>
+</head>
+<body>
+<h1>Neighbors settings</h1>
+
+<section>
+  <h2>Status</h2>
+  <div id="stopped" class="stopped" hidden>
+    <strong>Collecting stopped.</strong> <span id="stopped-text"></span>
+    <div class="row"><span>Collecting stays off until you resume.</span><button id="resume">Resume</button></div>
+  </div>
+  <dl class="stats">
+    <dt>Neighbors saved</dt><dd id="people">…</dd>
+    <dt>Storage used</dt><dd id="storage">…</dd>
+    <dt>Requests, last hour</dt><dd id="hour">…</dd>
+    <dt>Requests, last 24 hours</dt><dd id="day">…</dd>
+    <dt>Videos logged</dt><dd id="logged">…</dd>
+  </dl>
+  <div class="row"><span>One entry per video: commenters, public and private, requests, response times, errors.</span><button id="download">Download log</button></div>
+</section>
+
+<section>
+  <h2>Delete history</h2>
+  <div class="row">
+    <label>Delete encounters from
+      <select id="range">
+        <option value="3600000">the last hour</option>
+        <option value="86400000">the last day</option>
+        <option value="604800000">the last week</option>
+        <option value="2419200000">the last 4 weeks</option>
+        <option value="all">all time</option>
+      </select>
+    </label>
+    <button id="delete">Delete</button>
+  </div>
+  <small style="color: var(--muted)">Anyone left with no encounters is deleted too.</small>
+</section>
+
+<section>
+  <h2>Collecting</h2>
+  <div class="row"><label for="collect">Collect while I watch</label><input type="checkbox" id="collect"></div>
+  <div class="row"><label for="commenters">Commenters per video<small>Each one costs a request; each public one costs a request per 12 channels they follow.</small></label><input type="number" id="commenters" min="1" max="500"></div>
+  <div class="row"><label for="order">Comment order</label>
+    <select id="order"><option value="newest">Newest</option><option value="top">Top</option></select></div>
+  <div class="row"><label for="fromShelf">Collect from channels the shelf showed me<small>Off: watching a channel you found on the shelf doesn't add neighbors, since clicking isn't liking. Subscribing to it turns collection back on for that channel.</small></label><input type="checkbox" id="fromShelf"></div>
+  <div class="row"><label for="rereadDays">Re-read a known person's list after (days)</label><input type="number" id="rereadDays" min="0" max="3650"></div>
+  <div class="row"><label for="pauseSec">Pause between requests (seconds)</label><input type="number" id="pauseSec" min="0" max="60" step="0.1"></div>
+  <div class="row"><label for="capMB">Storage cap (MB)<small>Past this, the oldest encounters are dropped. Chrome's limit is 10.</small></label><input type="number" id="capMB" min="1" max="9.5" step="0.5"></div>
+</section>
+
+<section>
+  <h2>Shelf</h2>
+  <div class="row"><label for="vote">How each neighbor counts<small>Pie: each neighbor's vote is split across everything they follow, so people who follow hundreds of channels count less per channel.</small></label>
+    <select id="vote"><option value="one">1 for every channel they follow</option><option value="pie">Pie split across their list</option></select></div>
+  <div class="row"><label for="size">Divide by channel size<small>Keeps huge channels from winning just for being huge.</small></label>
+    <select id="size"><option value="sqrt">Square root of subscribers</option><option value="full">Subscribers</option><option value="none">Nothing</option></select></div>
+  <div class="row"><label for="minFollowers">Fewest neighbors who must follow a channel</label><input type="number" id="minFollowers" min="1" max="100"></div>
+</section>
+
+<p class="saved" id="saved"></p>
+<script src="common.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

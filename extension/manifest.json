@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Neighbors for YouTube",
+  "version": "0.2",
+  "description": "Adds a shelf to the YouTube home page of channels followed by people who comment where you watch.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Neighbors settings" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["common.js", "collect.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

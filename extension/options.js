@@ -1,0 +1,77 @@
+const $ = id => document.getElementById(id);
+const FIELDS = Object.keys(NB.DEFAULTS);
+
+async function showSettings() {
+  const s = await NB.settings();
+  for (const f of FIELDS) {
+    const input = $(f);
+    if (input.type === 'checkbox') input.checked = s[f];
+    else input.value = s[f];
+  }
+}
+
+async function save() {
+  const settings = {};
+  for (const f of FIELDS) {
+    const input = $(f);
+    if (input.type === 'checkbox') settings[f] = input.checked;
+    else if (input.type === 'number') {
+      const n = Number(input.value);
+      settings[f] = input.value === '' || Number.isNaN(n) ? NB.DEFAULTS[f] : Math.min(Math.max(n, Number(input.min)), Number(input.max));
+    } else settings[f] = input.value;
+  }
+  await chrome.storage.local.set({ settings });
+  $('saved').textContent = 'Saved. Applies to the next video you open.';
+}
+
+async function showStatus() {
+  const [people, used, stats, stopped, s, { log = [] }] = await Promise.all([
+    NB.people(), chrome.storage.local.getBytesInUse(null), NB.requestStats(), NB.stopped(), NB.settings(),
+    chrome.storage.local.get('log'),
+  ]);
+  $('logged').textContent = log.length.toLocaleString();
+  $('people').textContent = people.filter(([, p]) => p.seen.length).length.toLocaleString();
+  $('storage').textContent = `${(used / NB.MB).toFixed(2)} MB of ${s.capMB} MB`;
+  $('hour').textContent = stats.lastHour.toLocaleString();
+  $('day').textContent = stats.lastDay.toLocaleString();
+  $('stopped').hidden = !stopped;
+  if (stopped) {
+    $('stopped-text').textContent = `${new Date(stopped.at).toLocaleString()}: ${stopped.reason}. `
+      + `At that point: ${stopped.lastHour} requests in the last hour, ${stopped.lastDay} in the last 24 hours.`;
+  }
+}
+
+$('download').addEventListener('click', async () => {
+  const [{ log = [] }, settings, requests, stopped] = await Promise.all([
+    chrome.storage.local.get('log'), NB.settings(), NB.requestStats(), NB.stopped(),
+  ]);
+  const people = (await NB.people()).length;
+  const file = { exported: Date.now(), settings, requests, stopped, people, log };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }));
+  a.download = `neighbors-log-${new Date().toISOString().slice(0, 16).replace(':', '')}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$('resume').addEventListener('click', async () => {
+  await chrome.storage.local.remove('stopped');
+  showStatus();
+});
+
+$('delete').addEventListener('click', async () => {
+  const range = $('range');
+  const label = range.options[range.selectedIndex].text;
+  if (!confirm(`Delete encounters from ${label}?`)) return;
+  const since = range.value === 'all' ? 0 : Date.now() - Number(range.value);
+  const removed = await NB.deleteSince(since);
+  $('saved').textContent = `Deleted encounters from ${label}. ${removed} people had none left and were deleted.`;
+  showStatus();
+});
+
+for (const f of FIELDS) $(f).addEventListener('change', save);
+// Collecting writes on every request, so refresh the status at most every 2 seconds.
+let pending = null;
+chrome.storage.onChanged.addListener(() => { pending ??= setTimeout(() => { pending = null; showStatus(); }, 2000); });
+showSettings();
+showStatus();

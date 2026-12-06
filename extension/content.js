@@ -92,13 +92,16 @@
         const more = await innertube('browse', { continuation: token }, version);
         token = collectChannels(more.onResponseReceivedActions, ids);
       }
+      if (!ids.size) throw new Error('YouTube returned an empty subscription list, so the page may be signed in to a different account or channel than the one you use');
       console.info(`[Neighbors] Found ${ids.size} subscriptions to leave out (${pages} pages).`);
     } catch (e) {
       partial = true;
+      await store.set('subscriptionsError', { t: Date.now(), message: String(e?.message || e), got: ids.size });
       console.warn(`[Neighbors] Could not read all of your own subscriptions (to leave them off the shelf): ${e?.message || e}. `
         + `Got ${ids.size} from ${pages} page(s).`);
     }
-    if (ids.size) await store.set('subscriptions', { t: Date.now(), ids: [...ids], partial });
+    if (ids.size) await store.set('subscriptions', { t: Date.now(), ids: [...ids], partial, pages });
+    if (!partial) await chrome.storage.local.remove('subscriptionsError').catch(() => {});
     return ids;
   }
 
@@ -129,6 +132,10 @@
     const cookie = name => document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'))?.[1];
     const sid = cookie('SAPISID') || cookie('__Secure-3PAPISID');
     if (!sid) throw new Error('not signed in');
+    // Which signed-in Google account (AuthUser), and which of its channels (brand accounts act "on behalf of" a page id).
+    const authUser = pageConfig('SESSION_INDEX') || '0';
+    const pageId = pageConfig('DELEGATED_SESSION_ID');
+    if (pageId) context = { ...context, user: { ...context.user, onBehalfOfUser: pageId } };
     const origin = 'https://www.youtube.com';
     const ts = Math.floor(Date.now() / 1000);
     const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`${ts} ${sid} ${origin}`));
@@ -140,7 +147,8 @@
         'Content-Type': 'application/json',
         'Authorization': `SAPISIDHASH ${ts}_${hash}`,
         'X-Origin': origin,
-        'X-Goog-AuthUser': '0',
+        'X-Goog-AuthUser': authUser,
+        ...(pageId ? { 'X-Goog-PageId': pageId } : {}),
         'X-Youtube-Client-Name': '1',
         'X-Youtube-Client-Version': clientVersion,
         ...(context.client.visitorData ? { 'X-Goog-Visitor-Id': context.client.visitorData } : {}),
@@ -328,10 +336,17 @@
   // The client version YouTube's own page uses, read from the page's startup scripts.
   let pageVersion = null;
   function clientVersion() {
-    if (pageVersion) return pageVersion;
+    return pageVersion || (pageVersion = pageConfig('INNERTUBE_CLIENT_VERSION'));
+  }
+
+  // A string value from the page's ytcfg, found in its inline scripts (a content script can't read window.ytcfg). null if absent.
+  const configCache = {};
+  function pageConfig(key) {
+    if (key in configCache) return configCache[key];
+    const re = new RegExp(`"${key}":"([^"]+)"`);
     for (const s of document.querySelectorAll('script')) {
-      const m = s.textContent.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);
-      if (m) return (pageVersion = m[1]);
+      const m = s.textContent.match(re);
+      if (m) return (configCache[key] = m[1]);
     }
     return null;
   }

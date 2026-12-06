@@ -19,7 +19,7 @@ Everything stays in your browser. Nothing is sent anywhere except the requests t
 
 Requests go out one at a time, across all tabs, without your login cookies. At the first error from YouTube, collecting stops until you press **Resume** on the settings page, and the stop is recorded so you can see where the limit was.
 
-**The shelf, on the home page.** It ranks channels by how many of your neighbors follow them, then makes a weighted random draw of 12. Each channel gets one card, with a video picked from its 3 newest full-length uploads (read from the channel's RSS feed). Channels you subscribe to or have watched are left out. Each card has a ⋮ menu with Watch later, Share, Not interested and Don't recommend channel. **Shuffle** draws again.
+**The shelf, on the home page.** It ranks channels by how many of your neighbors follow them, then makes a weighted random draw of 12. Each channel gets one card, with a video picked from its 3 newest full-length uploads (read from the channel's RSS feed). Channels you subscribe to or have watched are left out. Your own subscription list is read through InnerTube with your login, once a day (hourly after a failed read). The settings page shows how many channels it found and when, and can force a fresh read. Each card has a ⋮ menu with Watch later, Share, Not interested and Don't recommend channel. **Shuffle** draws again.
 
 ## Install
 

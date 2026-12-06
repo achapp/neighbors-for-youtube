@@ -25,10 +25,13 @@ async function save() {
 }
 
 async function showStatus() {
-  const [people, used, stats, stopped, s, { log = [] }] = await Promise.all([
+  const [people, used, stats, stopped, s, { log = [], subscriptions: subs, subscriptionsError: subsErr }] = await Promise.all([
     NB.people(), chrome.storage.local.getBytesInUse(null), NB.requestStats(), NB.stopped(), NB.settings(),
-    chrome.storage.local.get('log'),
+    chrome.storage.local.get(['log', 'subscriptions', 'subscriptionsError']),
   ]);
+  const when = t => new Date(t).toLocaleString();
+  $('subs').textContent = (subs ? `${subs.ids.length.toLocaleString()} channels, read ${when(subs.t)}${subs.partial ? ' (incomplete)' : ''}` : 'Not read yet')
+    + (subsErr ? `. Last attempt failed ${when(subsErr.t)}: ${subsErr.message}` : '');
   $('logged').textContent = log.length.toLocaleString();
   $('people').textContent = people.filter(([, p]) => p.seen.length).length.toLocaleString();
   $('storage').textContent = `${(used / NB.MB).toFixed(2)} MB of ${s.capMB} MB`;
@@ -52,6 +55,12 @@ $('download').addEventListener('click', async () => {
   a.download = `neighbors-log-${new Date().toISOString().slice(0, 16).replace(':', '')}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+});
+
+$('rereadSubs').addEventListener('click', async () => {
+  await chrome.storage.local.remove(['subscriptions', 'subscriptionsError']);
+  $('saved').textContent = 'Your subscriptions will be read again the next time you open the YouTube home page.';
+  showStatus();
 });
 
 $('resume').addEventListener('click', async () => {

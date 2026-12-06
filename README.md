@@ -19,7 +19,7 @@ Everything stays in your browser. Nothing is sent anywhere except the requests t
 
 Requests go out one at a time, across all tabs, without your login cookies. At the first error from YouTube, collecting stops until you press **Resume** on the settings page, and the stop is recorded so you can see where the limit was.
 
-**The shelf, on the home page.** It ranks channels by how many of your neighbors follow them, then makes a weighted random draw of 12. Each channel gets one card, with a video picked from its 3 newest full-length uploads (read from the channel's RSS feed). Channels you subscribe to or have watched are left out. Your own subscription list is read through InnerTube with your login, once a day (hourly after a failed read). The settings page shows how many channels it found and when, and can force a fresh read. Each card has a ⋮ menu with Watch later, Share, Not interested and Don't recommend channel. **Shuffle** draws again.
+**The shelf, on the home page.** It ranks channels by how many of your neighbors follow them, then makes a weighted random draw of 12. Each channel gets one card, with a video picked from its 3 newest full-length uploads (read from the channel's RSS feed). Channels you subscribe to or have watched are left out. Your own subscription list is read through InnerTube with your login, once a day (hourly after a failed read). The settings page shows how many channels it found and when, and can force a fresh read. Each card has a ⋮ menu with Watch later, Share, Not interested and Don't recommend channel. Watch later saves to your real YouTube Watch later list. Not interested and Don't recommend channel only affect the shelf and aren't sent to YouTube: Not interested hides that video and halves the channel's chance of being drawn, and Don't recommend channel keeps the channel off the shelf until you unblock it. Right after blocking, the card offers **Undo**. Later, use the Blocked channels list on the settings page. **Shuffle** draws again.
 
 ## Install
 
@@ -48,7 +48,7 @@ Open them from the extension's toolbar icon, or the shelf's Settings button.
 - **Divide by channel size.** Divides a channel's score by its subscriber count, or by the square root of it, so huge channels don't win just for being huge. This also lifts tiny channels, so try *Nothing* if the shelf feels random.
 - **Fewest neighbors who must follow a channel.** Raising this from 2 to around 5 made the picks noticeably more relevant.
 
-The settings page also shows how many neighbors are saved, storage used, and requests in the last hour and day. You can delete recent history there and download a log with one entry per video collected: commenters, public and private, requests, response times and errors.
+The settings page also shows how many neighbors are saved, storage used, and requests in the last hour and day. It lists the channels you've blocked on the shelf, newest first, with an Unblock button for each. You can delete recent history there and download a log with one entry per video collected: commenters, public and private, requests, response times and errors.
 
 ## What's stored
 

@@ -23,13 +23,15 @@
   };
 
   // Feedback, all kept on this computer:
-  //   blocked:     channel ids never to show ("Don't recommend channel")
+  //   blocked:     channels never to show ("Don't recommend channel"), see NB.blocked(); undone on the settings page
   //   hidden:      video ids never to show ("Not interested")
   //   lessOf:      channel id -> how many of its videos got "Not interested"
   //   shownAt:     channel id -> when it was last shown
+  // None of this is sent to YouTube.
   async function loadState() {
     const [blocked, hidden, lessOf, shownAt, subs, settings] = await Promise.all([
-      store.get('blocked', []), store.get('hidden', []), store.get('lessOf', {}),
+      NB.blocked().then(list => new Set(list.map(b => b.id))).catch(() => new Set()),
+      store.get('hidden', []), store.get('lessOf', {}),
       store.get('shownAt', {}), subscriptions(), NB.settings(),
     ]);
     return { blocked, hidden, lessOf, shownAt, subs, settings, pool: await pool(settings) };
@@ -162,7 +164,7 @@
   // Weighted sampling without replacement: sort by random ^ (1 / weight). Returns the whole pool in draw order.
   function draw(pool, state) {
     const now = Date.now();
-    const live = pool.filter(c => !state.blocked.includes(c.id) && !state.subs.has(c.id));
+    const live = pool.filter(c => !state.blocked.has(c.id) && !state.subs.has(c.id));
     const max = Math.max(...live.map(c => c.score)) || 1;
     return live
       .map(c => {
@@ -420,6 +422,20 @@
     return card;
   }
 
+  // What a card turns into after "Don't recommend channel".
+  function blockedNotice(c, undo) {
+    const box = el('div', 'nb-card nb-blocked');
+    box.setAttribute('role', 'status');
+    const undoButton = el('button', 'nb-undo', 'Undo');
+    undoButton.addEventListener('click', undo);
+    box.append(
+      el('div', 'nb-blocked-title', 'Channel blocked'),
+      el('div', 'nb-byline', `${c.name} won't be shown on this shelf again. YouTube's own recommendations aren't affected. You can unblock it later in Settings.`),
+      undoButton,
+    );
+    return box;
+  }
+
   // ---- Shelf ----
   let shelf = null;
   let session = null;   // the current draw: { order, next, picked }
@@ -481,10 +497,26 @@
     }
 
     const feedback = {
+      // The card turns into a notice with Undo, and stays that way until the next draw.
       async block(c) {
-        state.blocked.push(c.id);
-        await store.set('blocked', state.blocked);
-        replace(c.id);
+        try {
+          await NB.block(c.id, c.name);
+        } catch {
+          toast("Couldn't block the channel. Refresh the page and try again.");
+          return;
+        }
+        const card = grid.querySelector(`[data-id="${c.id}"]`);
+        if (!card) return;
+        const notice = blockedNotice(c, async () => {
+          try {
+            await NB.unblock(c.id);
+            notice.replaceWith(card);
+          } catch {
+            toast("Couldn't undo. You can unblock it on the settings page.");
+          }
+        });
+        card.replaceWith(notice);
+        notice.querySelector('button').focus();
       },
       async notInterested(c, v) {
         state.hidden.push(v.id);

@@ -10,6 +10,8 @@
 //   stopped         set when YouTube pushed back; collecting waits until you press Resume
 //   changed         when saved people last changed, so the shelf knows to recount
 //   log             one entry per video collected, for your own statistics (last 2,000 videos)
+//   blocked         channels you chose "Don't recommend channel" for on the shelf, in the order you blocked them:
+//                   [{ id, name }]. Older versions saved bare channel ids; NB.blocked() reads both.
 // All times are UTC milliseconds (Date.now()).
 const NB = {
   DEFAULTS: {
@@ -38,6 +40,23 @@ const NB = {
   },
 
   touch: () => chrome.storage.local.set({ changed: Date.now() }),
+
+  // The shelf's block list, oldest first. Blocks saved before names were kept have name ''.
+  async blocked() {
+    const { blocked = [] } = await chrome.storage.local.get('blocked');
+    return blocked.map(b => typeof b === 'string' ? { id: b, name: '' } : b);
+  },
+
+  // Read fresh each time, so the shelf and the settings page can't overwrite each other's changes.
+  async block(id, name) {
+    const list = (await NB.blocked()).filter(b => b.id !== id);
+    list.push({ id, name });
+    await chrome.storage.local.set({ blocked: list });
+  },
+
+  async unblock(id) {
+    await chrome.storage.local.set({ blocked: (await NB.blocked()).filter(b => b.id !== id) });
+  },
 
   // Removes encounters at or after `since`. A person left with no encounters is deleted.
   async deleteSince(since) {

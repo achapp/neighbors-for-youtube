@@ -90,6 +90,18 @@ a.nb-byline:hover { color: var(--nb-text) !important; }
   background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1)); outline: none;
 }
 
+/* A card after "Don't recommend channel": same footprint as a thumbnail, with Undo. */
+.nb-blocked {
+  aspect-ratio: 16 / 9; justify-content: center; align-items: flex-start; gap: 8px;
+  padding: 16px; box-sizing: border-box; border-radius: 12px; background: var(--nb-chip);
+}
+.nb-blocked-title { font-size: 16px; line-height: 22px; font-weight: 500; }
+.nb-shelf .nb-undo {
+  font: 500 14px/20px "Roboto", "Arial", sans-serif;
+  color: var(--nb-text); background: var(--nb-line);
+  border: 0; border-radius: 18px; padding: 6px 16px; cursor: pointer;
+}
+
 .nb-toast {
   position: fixed; left: 24px; bottom: 24px; z-index: 3000;
   padding: 14px 16px; border-radius: 8px; max-width: calc(100vw - 48px);

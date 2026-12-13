@@ -2,7 +2,7 @@
 // subscriptions through YouTube's TV client. Requests go out one at a time, without your login.
 // At the first sign of pushback from YouTube, collecting stops until you press Resume in settings.
 (() => {
-  const TV_VERSION = '7.20251120.10.00';
+  const TV_VERSION = NB.TV_VERSION;
   const ORIGIN = 'https://www.youtube.com';
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const queued = new Set();   // videos already collected (or waiting) in this tab
@@ -136,7 +136,7 @@
   // The whole list, page after page. null if the person's subscriptions aren't public.
   async function subscriptions(person, s) {
     const first = await tv({ browseId: person }, s);
-    const shelf = [...NB.find(first, 'shelfRenderer')].find(x => JSON.stringify(x.headerRenderer || {}).includes('Subscriptions'));
+    const shelf = NB.subscriptionsShelf(first);
     if (!shelf) return null;
     const subs = {};
     addTiles(shelf, subs);

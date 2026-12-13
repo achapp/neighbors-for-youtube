@@ -12,6 +12,8 @@
 //   log             one entry per video collected, for your own statistics (last 2,000 videos)
 //   blocked         channels you chose "Don't recommend channel" for on the shelf, in the order you blocked them:
 //                   [{ id, name }]. Older versions saved bare channel ids; NB.blocked() reads both.
+//   visibility      whether your own subscriptions are public, checked on every home page visit:
+//                   { t, channelId, public, error }
 // All times are UTC milliseconds (Date.now()).
 const NB = {
   DEFAULTS: {
@@ -28,6 +30,10 @@ const NB = {
   },
   PERSON: 'p:',
   MB: 1024 * 1024,
+  TV_VERSION: '7.20251120.10.00',   // YouTube's TV client, the one that still shows people's subscriptions
+
+  // The "Subscriptions" shelf in a TV browse of someone's channel, or undefined if their list isn't public.
+  subscriptionsShelf: res => [...NB.find(res, 'shelfRenderer')].find(x => JSON.stringify(x.headerRenderer || {}).includes('Subscriptions')),
 
   async settings() {
     const { settings } = await chrome.storage.local.get('settings');

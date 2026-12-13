@@ -107,6 +107,41 @@
     return ids;
   }
 
+  // ---- Whether your own subscriptions are public ----
+  // Finds your channel in the account menu (signed in), then looks at it the way other people's copies of
+  // Neighbors do: through the TV client, without your login. Checked on every home page visit, so a change shows up right away.
+  let checking = null;
+  function checkVisibility() {
+    return (checking ??= (async () => {
+      const result = { t: Date.now(), channelId: null, public: null };
+      try {
+        const version = clientVersion();
+        if (!version) throw new Error('could not find the client version on the page');
+        const menu = await innertube('account/account_menu', {}, version);
+        // The menu's "Your channel" link. No channel means there are no subscriptions anyone could read.
+        result.channelId = [...NB.find(menu, 'browseEndpoint')].map(e => e.browseId).find(id => /^UC[\w-]{22}$/.test(id || '')) || null;
+        if (result.channelId) {
+          const res = await fetch('https://www.youtube.com/youtubei/v1/browse?prettyPrint=false', {
+            method: 'POST',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '7', 'X-Youtube-Client-Version': NB.TV_VERSION },
+            body: JSON.stringify({
+              context: { client: { clientName: 'TVHTML5', clientVersion: NB.TV_VERSION, hl: 'en', gl: 'US' } },
+              browseId: result.channelId,
+            }),
+          });
+          if (!res.ok) throw new Error(`TV browse returned ${res.status}`);
+          result.public = !!NB.subscriptionsShelf(await res.json());
+        }
+        console.info(`[Neighbors] Your channel ${result.channelId || '(none found)'}: subscriptions are ${result.public ? 'public' : 'private'}.`);
+      } catch (e) {
+        result.error = String(e?.message || e);
+        console.warn(`[Neighbors] Could not check whether your subscriptions are public: ${result.error}`);
+      }
+      await store.set('visibility', result);
+    })().finally(() => { checking = null; }));
+  }
+
   // Collects every channel id under a node, and returns the list's "load more" token, if any.
   // Only tokens inside a continuationItemRenderer count; the page has others (sort menus and such).
   // Over-collecting ids is harmless: at worst a channel is left out of the shelf.
@@ -258,7 +293,10 @@
     openMenu?.remove();
     openMenu = null;
   }
-  document.addEventListener('click', e => { if (openMenu && !openMenu.contains(e.target)) closeMenu(); }, true);
+  // Clicks on the button that opened it are left to that button, so it can toggle the menu closed.
+  document.addEventListener('click', e => {
+    if (openMenu && !openMenu.contains(e.target) && !openMenu.owner.contains(e.target)) closeMenu();
+  }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
   window.addEventListener('scroll', () => closeMenu(), { passive: true, capture: true });
   window.addEventListener('resize', () => closeMenu());
@@ -309,19 +347,64 @@
         item.addEventListener('click', ev => { ev.stopPropagation(); closeMenu(); action(); });
         menu.append(item);
       }
-      // Attached to the body, like YouTube's own menus, so nothing later on the page can cover it.
-      document.body.append(menu);
-      const r = b.getBoundingClientRect();
-      const { width, height } = menu.getBoundingClientRect();
-      let top = r.bottom + 4;
-      if (top + height > window.innerHeight - 8) top = r.top - height - 4;   // flip up near the bottom
-      menu.style.top = Math.max(8, top) + 'px';
-      menu.style.left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8)) + 'px';
-      b.setAttribute('aria-expanded', 'true');
-      openMenu = menu;
+      popUp(b, menu, 'right');
       menu.querySelector('button').focus();
     });
     return b;
+  }
+
+  // Shows a menu or panel next to the button that opened it. Attached to the body, like YouTube's own menus,
+  // so nothing later on the page can cover it. Closed by closeMenu (outside click, Escape, scroll).
+  function popUp(owner, box, align) {
+    box.owner = owner;
+    document.body.append(box);
+    const r = owner.getBoundingClientRect();
+    const { width, height } = box.getBoundingClientRect();
+    let top = r.bottom + 4;
+    if (top + height > window.innerHeight - 8) top = r.top - height - 4;   // flip up near the bottom
+    box.style.top = Math.max(8, top) + 'px';
+    const left = align === 'right' ? r.right - width : r.left;
+    box.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px';
+    owner.setAttribute('aria-expanded', 'true');
+    openMenu = box;
+  }
+
+  // ---- Where the shelf's channels come from: the "?" panel, and a line while your own list is private ----
+  const PRIVACY_URL = 'https://www.youtube.com/account_privacy';
+
+  async function showInfo(owner) {
+    const wasMine = openMenu?.owner === owner;
+    closeMenu();
+    if (wasMine) return;
+    const v = await store.get('visibility', null);
+    const status = !v ? 'Checking whether your subscriptions are public…'
+      : v.error ? "Couldn't check whether your subscriptions are public."
+      : !v.channelId ? "Your account has no channel, so there's no subscription list for anyone to read."
+      : v.public ? 'Your subscriptions are public.'
+      : "Your subscriptions are private. If you just made them public, YouTube can take a while to catch up.";
+    const panel = el('div', 'nb-menu nb-info');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Where these channels come from');
+    const privacy = el('a', 'nb-info-link', "Change it in YouTube's privacy settings");
+    privacy.href = PRIVACY_URL;
+    panel.append(
+      el('div', 'nb-info-title', 'Where these channels come from'),
+      el('p', null, 'Your shelf comes from the commenters on videos you watch who keep their subscriptions public. '
+        + 'Your copy of Neighbors reads their lists in your browser, and nothing is sent to anyone else.'),
+      el('p', null, 'It works the same way for other people using Neighbors: if your subscriptions are public and you comment, '
+        + 'their copy can read your list when they watch the same videos.'),
+      el('p', 'nb-info-status', status),
+      privacy,
+    );
+    popUp(owner, panel, 'left');
+  }
+
+  // The line under the subtitle while your subscriptions are private, until you hide it with ×.
+  async function showPrivateNotice() {
+    const line = shelf?.querySelector('.nb-private');
+    if (!line) return;
+    const [v, hidden] = await Promise.all([store.get('visibility', null), store.get('privateNoticeHidden', false)]);
+    line.hidden = hidden || !v || !!v.error || !v.channelId || v.public;
   }
 
   // ---- Small notice at the bottom left, like YouTube's ----
@@ -461,6 +544,7 @@
     }
     const state = await loadState();
     shelf.querySelector('.nb-sub').textContent = subtitle(state.pool.people);
+    showPrivateNotice();   // the last saved result, until attach's fresh check comes back
     if (redraw || !session) session = { order: draw(state.pool.channels, state), next: 0, picked: null };
     if (!session.picked) grid.replaceChildren(el('div', 'nb-note', 'Loading…'));
 
@@ -558,7 +642,23 @@
     const s = el('section', 'nb-shelf');
     const head = el('div', 'nb-head');
     const titles = el('div');
-    titles.append(el('h2', 'nb-h', 'From your neighbors'), el('div', 'nb-sub', subtitle(0)));
+    const heading = el('div', 'nb-heading');
+    const info = el('button', 'nb-info-button', '?');
+    info.setAttribute('aria-label', 'Where these channels come from');
+    info.setAttribute('aria-haspopup', 'dialog');
+    info.addEventListener('click', e => { e.stopPropagation(); showInfo(info); });
+    heading.append(el('h2', 'nb-h', 'From your neighbors'), info);
+
+    const notice = el('div', 'nb-private nb-sub');
+    notice.hidden = true;
+    const more = el('button', 'nb-text-button', 'Learn more');
+    more.addEventListener('click', e => { e.stopPropagation(); showInfo(more); });
+    const hide = el('button', 'nb-text-button nb-hide', '×');
+    hide.setAttribute('aria-label', 'Hide this notice');
+    hide.addEventListener('click', async () => { notice.hidden = true; await store.set('privateNoticeHidden', true); });
+    notice.append(el('span', null, 'Your subscriptions are private, so other people using Neighbors can\'t learn from your list. '), more, hide);
+
+    titles.append(heading, el('div', 'nb-sub', subtitle(0)), notice);
     const controls = el('div', 'nb-controls');
     const shuffle = el('button', 'nb-shuffle nb-reshuffle', 'Shuffle');
     shuffle.addEventListener('click', () => render({ redraw: true }));
@@ -585,6 +685,7 @@
         grid.parentNode.insertBefore(shelf, grid);
       }
       render();
+      checkVisibility().then(showPrivateNotice).catch(() => {});
     }, 500);
   }
 

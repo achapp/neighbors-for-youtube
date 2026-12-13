@@ -102,6 +102,30 @@ a.nb-byline:hover { color: var(--nb-text) !important; }
   border: 0; border-radius: 18px; padding: 6px 16px; cursor: pointer;
 }
 
+/* "?" next to the heading, its panel, and the line shown while your own subscriptions are private */
+.nb-heading { display: flex; align-items: center; gap: 8px; }
+.nb-shelf .nb-info-button {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%;
+  font: 500 13px/22px "Roboto", "Arial", sans-serif; text-align: center;
+  color: var(--nb-muted); background: var(--nb-chip); border: 0; cursor: pointer;
+}
+.nb-shelf .nb-info-button:hover, .nb-shelf .nb-info-button[aria-expanded="true"] { color: var(--nb-text); background: var(--nb-line); }
+.nb-info {
+  width: 360px; max-width: calc(100vw - 16px); padding: 16px; box-sizing: border-box;
+  font: 400 14px/20px "Roboto", "Arial", sans-serif; color: var(--yt-spec-text-primary, #0f0f0f);
+}
+.nb-info p { margin: 0 0 10px; }
+.nb-info-title { font-size: 16px; line-height: 22px; font-weight: 500; margin-bottom: 8px; }
+.nb-info-status { font-weight: 500; }
+.nb-info .nb-info-link { color: var(--yt-spec-call-to-action, #065fd4); text-decoration: none; }
+.nb-info .nb-info-link:hover { text-decoration: underline; }
+.nb-private[hidden] { display: none; }
+.nb-shelf .nb-text-button {
+  font: inherit; color: var(--nb-text); background: none; border: 0; padding: 0 2px; cursor: pointer;
+}
+.nb-shelf .nb-text-button:hover { text-decoration: underline; }
+.nb-shelf .nb-hide { margin-left: 6px; font-size: 16px; color: var(--nb-muted); }
+
 .nb-toast {
   position: fixed; left: 24px; bottom: 24px; z-index: 3000;
   padding: 14px 16px; border-radius: 8px; max-width: calc(100vw - 48px);

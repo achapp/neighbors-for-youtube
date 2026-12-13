@@ -380,8 +380,7 @@
     const status = !v ? 'Checking whether your subscriptions are public…'
       : v.error ? "Couldn't check whether your subscriptions are public."
       : !v.channelId ? "Your account has no channel, so there's no subscription list for anyone to read."
-      : v.public ? 'Your subscriptions are public.'
-      : "Your subscriptions are private. If you just made them public, YouTube can take a while to catch up.";
+      : v.public ? 'Your subscriptions are public.' : 'Your subscriptions are private.';
     const panel = el('div', 'nb-menu nb-info');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Where these channels come from');
